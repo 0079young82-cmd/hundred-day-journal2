@@ -1,0 +1,9 @@
+{
+  "name": "100일 — 증명 없이도 괜찮은 나",
+  "short_name": "100일 저널",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#faf8f5",
+  "theme_color": "#b5744a",
+  "icons": []
+}

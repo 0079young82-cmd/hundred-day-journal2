@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>100일 — 증명 없이도 괜찮은 나</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #faf8f5; --surface: #ffffff; --surface-2: #f2efe9;
+    --border: #e5e0d8; --text: #2c2a26; --text-secondary: #6b6559;
+    --text-muted: #a39d8f; --accent: #b5744a; --accent-bg: #f5e9df;
+    --success: #4f7a5c; --success-bg: #e6efe8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1a17; --surface: #26241f; --surface-2: #2f2c26;
+      --border: #3d3a33; --text: #ece8e1; --text-secondary: #b0aa9c;
+      --text-muted: #77715f; --accent: #d99968; --accent-bg: #3a2e24;
+      --success: #7bab89; --success-bg: #24352a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 20px 16px 60px; }
+  header { text-align: center; margin-bottom: 16px; }
+  header h1 { font-size: 19px; font-weight: 600; margin: 0 0 4px; }
+  header p { font-size: 13px; color: var(--text-secondary); margin: 0; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; background: var(--surface-2); border-radius: 12px; padding: 4px; }
+  .tab-btn {
+    flex: 1; padding: 9px 4px; font-size: 13px; font-weight: 500; text-align: center;
+    border-radius: 9px; cursor: pointer; color: var(--text-secondary); border: none; background: none;
+  }
+  .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .stat-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .stat-card { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; text-align: center; }
+  .stat-card .label { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+  .stat-card .value { font-size: 20px; font-weight: 600; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+  .card p.sub { font-size: 12px; color: var(--text-muted); margin: -8px 0 12px; }
+
+  .intervention-card {
+    background: var(--accent-bg); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px;
+    font-size: 13px; color: var(--text);
+  }
+  .intervention-card .tag { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.02em; }
+  .intervention-card p { margin: 4px 0 0; }
+
+  label.q { display: block; font-size: 14px; font-weight: 500; margin: 14px 0 6px; }
+  label.q:first-of-type { margin-top: 0; }
+  textarea, input[type=text] {
+    width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    font-size: 14px; font-family: inherit; background: var(--surface-2); color: var(--text); resize: vertical;
+  }
+  textarea:focus, input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+  .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .slider-val { font-size: 18px; font-weight: 600; min-width: 28px; text-align: center; }
+
+  button {
+    width: 100%; padding: 13px; font-size: 15px; font-weight: 600; background: var(--accent);
+    color: #fff; border: none; border-radius: 12px; margin-top: 16px; cursor: pointer;
+  }
+  button:active { opacity: 0.8; }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); font-weight: 500; font-size: 13px; padding: 9px; }
+
+  .saved-badge { display: none; background: var(--success-bg); color: var(--success); font-size: 13px; padding: 8px 12px; border-radius: 10px; margin-bottom: 14px; text-align: center; font-weight: 500; }
+
+  canvas { width: 100% !important; max-height: 180px; }
+
+  .history-item { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .history-item .date { font-size: 11px; color: var(--text-muted); margin-bottom: 2px; }
+  .history-item .snippet { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-item .score { float: right; font-weight: 600; color: var(--accent); }
+
+  .empty { text-align: center; color: var(--text-muted); font-size: 13px; padding: 20px 0; }
+
+  .backup-row { display: flex; gap: 8px; margin-top: 10px; }
+  .backup-row button { margin-top: 0; }
+
+  .heatmap { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .heat-cell { aspect-ratio: 1; border-radius: 4px; background: var(--surface-2); }
+  .heatmap-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 10px; font-size: 11px; color: var(--text-muted); }
+  .legend-cell { width: 10px; height: 10px; border-radius: 2px; }
+
+  .badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge { display: flex; align-items: center; gap: 6px; background: var(--surface-2); border-radius: 20px; padding: 6px 12px; font-size: 12px; }
+  .badge.earned { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+  .badge.locked { color: var(--text-muted); }
+
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
+  .word-tag { background: var(--surface-2); border-radius: 8px; padding: 5px 10px; font-size: 12px; color: var(--text-secondary); }
+  .word-tag b { color: var(--accent); font-weight: 700; margin-left: 4px; }
+
+  .compare-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; }
+  .compare-row .block-label { font-size: 12px; color: var(--text-muted); }
+  .compare-row .block-score { font-size: 22px; font-weight: 600; }
+  .compare-arrow { font-size: 20px; color: var(--text-muted); padding: 0 8px; }
+  .delta { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+  .delta.up { background: var(--success-bg); color: var(--success); }
+  .delta.down { background: var(--surface-2); color: var(--text-secondary); }
+
+  footer { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>증명 없이도 괜찮은 나</h1>
+    <p>100일, 근거 있는 방법으로 자기가치감 회복하기</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="today">오늘</button>
+    <button class="tab-btn" data-tab="calendar">캘린더</button>
+    <button class="tab-btn" data-tab="analysis">분석</button>
+    <button class="tab-btn" data-tab="settings">설정</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-today">
+    <div class="stat-row">
+      <div class="stat-card"><div class="label">오늘</div><div class="value" id="day-num">1일차</div></div>
+      <div class="stat-card"><div class="label">연속</div><div class="value" id="streak-num">0일</div></div>
+      <div class="stat-card"><div class="label">누적</div><div class="value" id="total-num">0/100</div></div>
+    </div>
+
+    <div class="intervention-card">
+      <div class="tag" id="intervention-tag">오늘의 방법</div>
+      <p id="intervention-desc"></p>
+    </div>
+
+    <div class="card">
+      <h2>오늘의 기록</h2>
+      <div class="saved-badge" id="saved-badge">오늘 기록 저장됨</div>
+
+      <label class="q">증명 없이 괜찮았던 순간</label>
+      <textarea id="q1" rows="2" placeholder="오늘, 아무것도 증명하지 않았는데 괜찮았던 순간 하나"></textarea>
+
+      <label class="q">오늘 감사한 것</label>
+      <textarea id="q2" rows="2" placeholder="오늘 감사했던 것 하나 (토요일엔 다섯 가지)"></textarea>
+
+      <label class="q">가치에 맞았던 행동</label>
+      <textarea id="q3" rows="2" placeholder="결과와 상관없이, 내 가치에 맞았던 행동 하나"></textarea>
+
+      <label class="q" id="q4-label">오늘의 질문</label>
+      <textarea id="q4" rows="2" placeholder=""></textarea>
+
+      <label class="q">오늘, 조건 없는 나의 가치 점수 (1~10)</label>
+      <div class="slider-row">
+        <input type="range" id="score" min="1" max="10" value="5" step="1">
+        <span class="slider-val" id="score-val">5</span>
+      </div>
+
+      <button id="save-btn">오늘 기록 저장</button>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-calendar">
+    <div class="card">
+      <h2>100일 캘린더</h2>
+      <p class="sub">색이 진할수록 그날의 가치 점수가 높았어요. 빈칸은 아직 기록이 없는 날.</p>
+      <div class="heatmap" id="heatmap"></div>
+      <div class="heatmap-legend">
+        <span>낮음</span>
+        <div class="legend-cell" style="background:var(--surface-2)"></div>
+        <div class="legend-cell" style="background:#e9c9b3"></div>
+        <div class="legend-cell" style="background:#d99968"></div>
+        <div class="legend-cell" style="background:#b5744a"></div>
+        <div class="legend-cell" style="background:#8a5638"></div>
+        <span>높음</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>달성 배지</h2>
+      <div class="badge-row" id="badge-row"></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-analysis">
+    <div class="card">
+      <h2>가치 점수 추세</h2>
+      <canvas id="trend-chart"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>초반 10일 vs 최근 10일</h2>
+      <p class="sub">이 프로그램이 실제로 효과가 있는지 보여주는 가장 정확한 지표예요.</p>
+      <div class="compare-row" id="compare-row">
+        <div><div class="block-label">초반 10일 평균</div><div class="block-score" id="early-avg">-</div></div>
+        <div class="compare-arrow">→</div>
+        <div><div class="block-label">최근 10일 평균</div><div class="block-score" id="recent-avg">-</div></div>
+        <div class="delta" id="delta-badge">-</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>요일별 평균 점수</h2>
+      <p class="sub">유독 힘든 요일이 있는지 확인해보세요.</p>
+      <canvas id="weekday-chart"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>자주 쓴 단어</h2>
+      <p class="sub">내가 반복해서 떠올린 것들이에요.</p>
+      <div class="tag-cloud" id="word-cloud"></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-settings">
+    <div class="card">
+      <h2>백업</h2>
+      <p class="sub">모든 기록은 이 기기의 브라우저에만 저장됩니다. 서버로 전송되지 않아요. 기기를 바꾸거나 브라우저 데이터를 지우면 사라질 수 있으니, 가끔 내보내기 해두세요.</p>
+      <div class="backup-row">
+        <button class="secondary" id="export-btn">내보내기 (JSON)</button>
+        <button class="secondary" id="import-btn">가져오기</button>
+      </div>
+      <input type="file" id="import-file" accept="application/json" style="display:none;">
+    </div>
+    <div class="card">
+      <h2>지난 기록 전체</h2>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <footer>100일의 기록, 오늘이 그 시작입니다.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+(function() {
+  const STORAGE_KEY = 'hundred_day_journal_v1';
+  const WEEKDAY_Q = {
+    1: "나는 성취와 상관없이 어떤 사람으로 남고 싶은가",
+    2: "오늘 몰아붙이던 목소리에게 뭐라고 답했나",
+    3: "오늘 잘한 것과 무관하게, 나는 오늘도 가치 있었다 (소리 내어 말해보고 적기)",
+    4: "나는 성취와 상관없이 어떤 사람으로 남고 싶은가",
+    5: "이번 주, 결과가 아니라 과정 자체가 좋았던 순간",
+    6: "감사한 것 다섯 가지를 적어보세요",
+    0: "이번 주를 돌아보며, 무엇이 달라졌나"
+  };
+  const WEEKDAY_NAME = ["일","월","화","수","목","금","토"];
+
+  const INTERVENTIONS = [
+    { tag: "자기자비", desc: "실수했을 때 자신을 다그치는 대신, 친한 친구에게 하듯 다정하게 말해주세요. 무작위 대조 실험에서 자기비판을 줄이는 효과가 확인된 방법이에요." },
+    { tag: "자기확언", desc: "성취와 무관한, 나에게 중요한 가치(관계, 성실함, 유머 등)를 한 줄 떠올려보세요. 자기 위협 앞에서 방어적 반응을 줄이는 걸로 검증된 방법이에요." },
+    { tag: "감사", desc: "오늘 감사했던 것 하나를 떠올려보세요. 조건 없이 감사할 수 있는 것을 찾는 연습은 삶의 만족도를 높이는 걸로 확인됐어요." },
+    { tag: "가치 기반 행동", desc: "결과가 아니라 '나는 어떤 사람이고 싶은가'를 나침반으로 삼아보세요. 불안과 회피를 줄이는 데 효과가 확인된 접근이에요." },
+    { tag: "무조건적 자기 수용", desc: "오늘 잘했든 못했든, 나는 오늘도 가치 있는 존재라는 걸 소리 내어 말해보세요. 반복할수록 효과가 쌓이는 인지 훈련이에요." }
+  ];
+
+  const STOPWORDS = new Set(["오늘","그냥","그런","이런","저런","했다","한다","것을","것이","것도","같다","같은","나는","내가","나에게","나를","있었다","있다","없다","없는","되는","되었다","해서","해도","해야","하고","하는","보다","진짜","너무","조금","다시","아직","계속","그리고","그런데","근데","그게","이게","저게"]);
+
+  function fmt(d) { const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0'); return y+"-"+m+"-"+day; }
+  function daysBetween(a,b) { return Math.round((new Date(b)-new Date(a))/86400000); }
+
+  function loadData() {
+    try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch(e) {}
+    return { startDate: null, entries: {} };
+  }
+  function saveData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+
+  let data = loadData();
+  const today = new Date();
+  const todayKey = fmt(today);
+  const wd = today.getDay();
+
+  if (!data.startDate) { data.startDate = todayKey; saveData(data); }
+
+  document.getElementById('q4-label').textContent = WEEKDAY_NAME[wd] + '요일 질문 · ' + WEEKDAY_Q[wd];
+  document.getElementById('q4').placeholder = WEEKDAY_Q[wd];
+
+  const dayNumToday = daysBetween(data.startDate, todayKey) + 1;
+  const iv = INTERVENTIONS[(dayNumToday - 1) % INTERVENTIONS.length];
+  document.getElementById('intervention-tag').textContent = '오늘의 방법 · ' + iv.tag;
+  document.getElementById('intervention-desc').textContent = iv.desc;
+
+  const scoreInput = document.getElementById('score');
+  const scoreVal = document.getElementById('score-val');
+  scoreInput.addEventListener('input', function() { scoreVal.textContent = scoreInput.value; });
+
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'analysis') { renderAnalysis(); }
+      if (btn.dataset.tab === 'calendar') { renderCalendar(); }
+    });
+  });
+
+  function computeStreak() {
+    let streak = 0; let d = new Date(today);
+    if (!data.entries[fmt(d)]) d.setDate(d.getDate() - 1);
+    while (data.entries[fmt(d)]) { streak++; d.setDate(d.getDate() - 1); }
+    return streak;
+  }
+
+  let trendChart = null, weekdayChart = null;
+
+  function renderTrendChart() {
+    const dates = Object.keys(data.entries).sort();
+    const labels = dates.map(function(dk){ const d=new Date(dk); return (d.getMonth()+1)+'/'+d.getDate(); });
+    const scores = dates.map(function(dk){ return data.entries[dk].score || null; });
+    const ctx = document.getElementById('trend-chart').getContext('2d');
+    if (trendChart) trendChart.destroy();
+    trendChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: labels, datasets: [{ label:'가치 점수', data: scores, borderColor:'#b5744a', backgroundColor:'rgba(181,116,74,0.12)', fill:true, tension:0.3, pointRadius:3, spanGaps:true }] },
+      options: { responsive:true, plugins:{legend:{display:false}}, scales:{ y:{min:0,max:10,ticks:{stepSize:2}}, x:{ticks:{maxTicksLimit:6}} } }
+    });
+  }
+
+  function renderWeekdayChart() {
+    const sums = [0,0,0,0,0,0,0], counts = [0,0,0,0,0,0,0];
+    Object.keys(data.entries).forEach(function(dk) {
+      const e = data.entries[dk];
+      if (typeof e.score === 'number') { sums[e.weekday] += e.score; counts[e.weekday]++; }
+    });
+    const avgs = sums.map(function(s,i){ return counts[i] ? Math.round((s/counts[i])*10)/10 : 0; });
+    const ctx = document.getElementById('weekday-chart').getContext('2d');
+    if (weekdayChart) weekdayChart.destroy();
+    weekdayChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: WEEKDAY_NAME, datasets: [{ data: avgs, backgroundColor:'#d99968', borderRadius:4 }] },
+      options: { responsive:true, plugins:{legend:{display:false}}, scales:{ y:{min:0,max:10,ticks:{stepSize:2}} } }
+    });
+  }
+
+  function renderCompare() {
+    const dates = Object.keys(data.entries).sort();
+    const early = dates.slice(0, 10);
+    const recent = dates.slice(-10);
+    function avg(arr) {
+      const vals = arr.map(function(dk){ return data.entries[dk].score; }).filter(function(v){ return typeof v === 'number'; });
+      if (!vals.length) return null;
+      return Math.round((vals.reduce(function(a,b){return a+b;},0) / vals.length) * 10) / 10;
+    }
+    const earlyAvg = avg(early), recentAvg = avg(recent);
+    document.getElementById('early-avg').textContent = earlyAvg !== null ? earlyAvg + '점' : '-';
+    document.getElementById('recent-avg').textContent = recentAvg !== null ? recentAvg + '점' : '-';
+    const badge = document.getElementById('delta-badge');
+    if (earlyAvg !== null && recentAvg !== null && dates.length >= 4) {
+      const delta = Math.round((recentAvg - earlyAvg) * 10) / 10;
+      if (delta > 0) { badge.textContent = '+' + delta; badge.className = 'delta up'; }
+      else { badge.textContent = String(delta); badge.className = 'delta down'; }
+    } else {
+      badge.textContent = '기록이 더 필요해요';
+      badge.className = 'delta down';
+    }
+  }
+
+  function renderWordCloud() {
+    const freq = {};
+    Object.keys(data.entries).forEach(function(dk) {
+      const e = data.entries[dk];
+      [e.q1, e.q2, e.q3, e.q4].forEach(function(text) {
+        if (!text) return;
+        text.split(/[\s,.\!?"'()]+/).forEach(function(w) {
+          w = w.trim();
+          if (w.length < 2 || STOPWORDS.has(w)) return;
+          freq[w] = (freq[w] || 0) + 1;
+        });
+      });
+    });
+    const top = Object.entries(freq).sort(function(a,b){ return b[1]-a[1]; }).slice(0, 16);
+    const cloud = document.getElementById('word-cloud');
+    cloud.innerHTML = '';
+    if (!top.length) {
+      cloud.innerHTML = '<div class="empty">기록이 쌓이면 여기에 자주 쓴 단어가 나타나요.</div>';
+      return;
+    }
+    top.forEach(function(pair) {
+      const span = document.createElement('span');
+      span.className = 'word-tag';
+      span.innerHTML = pair[0] + '<b>' + pair[1] + '</b>';
+      cloud.appendChild(span);
+    });
+  }
+
+  function renderAnalysis() {
+    renderTrendChart();
+    renderCompare();
+    renderWeekdayChart();
+    renderWordCloud();
+  }
+
+  function scoreColor(score) {
+    if (!score) return 'var(--surface-2)';
+    if (score <= 2) return '#f2ddce';
+    if (score <= 4) return '#e9c9b3';
+    if (score <= 6) return '#d99968';
+    if (score <= 8) return '#b5744a';
+    return '#8a5638';
+  }
+
+  function renderCalendar() {
+    const grid = document.getElementById('heatmap');
+    grid.innerHTML = '';
+    const start = new Date(data.startDate);
+    for (let i = 0; i < 100; i++) {
+      const d = new Date(start); d.setDate(d.getDate() + i);
+      const dk = fmt(d);
+      const e = data.entries[dk];
+      const cell = document.createElement('div');
+      cell.className = 'heat-cell';
+      cell.title = dk + (e ? (' · ' + e.score + '점') : ' · 기록 없음');
+      cell.style.background = e ? scoreColor(e.score) : 'var(--surface-2)';
+      grid.appendChild(cell);
+    }
+
+    const total = Object.keys(data.entries).length;
+    let longest = 0, cur = 0;
+    const sortedDates = Object.keys(data.entries).sort();
+    for (let i = 0; i < sortedDates.length; i++) {
+      if (i === 0) { cur = 1; }
+      else {
+        const prev = new Date(sortedDates[i-1]), curD = new Date(sortedDates[i]);
+        if (daysBetween(fmt(prev), fmt(curD)) === 1) cur++; else cur = 1;
+      }
+      longest = Math.max(longest, cur);
+    }
+    const milestones = [
+      { n: 7, label: '7일 달성' },
+      { n: 30, label: '30일 달성' },
+      { n: 50, label: '50일 달성' },
+      { n: 100, label: '100일 완주' }
+    ];
+    const row = document.getElementById('badge-row');
+    row.innerHTML = '';
+    milestones.forEach(function(m) {
+      const earned = total >= m.n;
+      const span = document.createElement('span');
+      span.className = 'badge ' + (earned ? 'earned' : 'locked');
+      span.textContent = (earned ? '달성 ' : '미달성 ') + m.label;
+      row.appendChild(span);
+    });
+    const longestBadge = document.createElement('span');
+    longestBadge.className = 'badge earned';
+    longestBadge.textContent = '최장 연속 ' + longest + '일';
+    row.appendChild(longestBadge);
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('history-list');
+    list.innerHTML = '';
+    const dates = Object.keys(data.entries).sort().reverse();
+    if (!dates.length) { list.innerHTML = '<div class="empty">아직 기록이 없어요. 오늘이 시작이에요.</div>'; return; }
+    dates.forEach(function(dk) {
+      const e = data.entries[dk];
+      const d = new Date(dk);
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      div.innerHTML = '<div class="date">' + (d.getMonth()+1)+'/'+d.getDate()+' ('+WEEKDAY_NAME[d.getDay()]+')' +
+        '<span class="score">' + (e.score || '-') + '점</span></div>' +
+        '<div class="snippet">' + (e.q1 || '').replace(/</g,'&lt;') + '</div>';
+      list.appendChild(div);
+    });
+  }
+
+  function render() {
+    document.getElementById('day-num').textContent = dayNumToday + '일차';
+    document.getElementById('streak-num').textContent = computeStreak() + '일';
+    document.getElementById('total-num').textContent = Object.keys(data.entries).length + '/100';
+
+    if (data.entries[todayKey]) {
+      const e = data.entries[todayKey];
+      document.getElementById('q1').value = e.q1 || '';
+      document.getElementById('q2').value = e.q2 || '';
+      document.getElementById('q3').value = e.q3 || '';
+      document.getElementById('q4').value = e.q4 || '';
+      scoreInput.value = e.score || 5;
+      scoreVal.textContent = scoreInput.value;
+      document.getElementById('saved-badge').style.display = 'block';
+    }
+    renderHistory();
+  }
+
+  document.getElementById('save-btn').addEventListener('click', function() {
+    data.entries[todayKey] = {
+      q1: document.getElementById('q1').value,
+      q2: document.getElementById('q2').value,
+      q3: document.getElementById('q3').value,
+      q4: document.getElementById('q4').value,
+      score: parseInt(scoreInput.value, 10),
+      weekday: wd
+    };
+    saveData(data);
+    document.getElementById('saved-badge').style.display = 'block';
+    render();
+  });
+
+  document.getElementById('export-btn').addEventListener('click', function() {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = '100day-journal-backup-' + todayKey + '.json'; a.click();
+    URL.revokeObjectURL(url);
+  });
+  document.getElementById('import-btn').addEventListener('click', function() {
+    document.getElementById('import-file').click();
+  });
+  document.getElementById('import-file').addEventListener('change', function(e) {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        const imported = JSON.parse(evt.target.result);
+        if (imported && imported.entries) { data = imported; saveData(data); render(); alert('가져오기 완료'); }
+      } catch (err) { alert('파일을 읽을 수 없습니다.'); }
+    };
+    reader.readAsText(file);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
